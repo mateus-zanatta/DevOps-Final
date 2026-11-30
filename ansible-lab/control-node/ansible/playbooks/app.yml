@@ -23,6 +23,13 @@
         name: 
           - java-21-openjdk
           - java-21-openjdk-devel
+    # O maven e instalado ANTES de escolher o Java padrao: ele traz o
+    # Java 17 como dependencia, e essa instalacao trocava o /usr/bin/java
+    # de volta para o 17 (erro UnsupportedClassVersionError no servico).
+    - name: instalar maven
+      dnf:
+        name: maven
+        state: present
     # O caminho real do Java muda a cada atualizacao do pacote
     # (ex.: java-21-openjdk-21.0.13.0.9-1.2.el9_8.x86_64).
     # Por isso descobrimos o caminho em vez de fixar a versao.
@@ -36,16 +43,14 @@
         link: /usr/bin/java
         path: "{{ java21_home.stdout }}/bin/java"
         priority: 2100
+        state: selected
     - name: Configurar javac 21 como padrão
       alternatives:
         name: javac
         link: /usr/bin/javac
         path: "{{ java21_home.stdout }}/bin/javac"
         priority: 2100
-    - name: instalar maven
-      dnf:
-        name: maven
-        state: present
+        state: selected
     - name: criar diretorio da aplicacao
       file:
         path: /opt/notes

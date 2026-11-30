@@ -3,6 +3,9 @@
   dnf:
     name: "*"
     state: latest
+    # O kernel fica de fora: um kernel novo quebra as pastas
+    # compartilhadas do VirtualBox (mount.vboxsf: No such device)
+    exclude: kernel*
 
 - name: Instalar Git
   dnf:

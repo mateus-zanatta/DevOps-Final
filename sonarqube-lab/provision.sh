@@ -103,7 +103,7 @@ RESET_SONAR="${RESET_SONAR:-0}"
 
 echo "Atualizando pacotes do sistema..."
 
-dnf update -y
+dnf update -y --nobest --exclude='kernel*' --exclude='kmod-kvdo'  # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
 
 
 # ==========================================================
@@ -779,7 +779,10 @@ ln -sf "${SCANNER_HOME}/bin/sonar-scanner" \
 
 echo "Verificando instalação do SonarScanner..."
 
-sonar-scanner --version
+# Caminho completo: o provisionamento roda como root (sudo), e o
+# PATH seguro do sudo no Rocky Linux nao inclui /usr/local/bin.
+# Para o usuario vagrant, o comando "sonar-scanner" funciona normal.
+"${SCANNER_HOME}/bin/sonar-scanner" --version
 
 
 # Exibe se o serviço do SonarQube está ativo.

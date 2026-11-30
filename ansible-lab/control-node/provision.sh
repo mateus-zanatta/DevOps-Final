@@ -3,7 +3,7 @@
 set -e
 
 echo "=== Atualizacao da maquina ==="
-sudo dnf update -y
+sudo dnf update -y --exclude='kernel*'   # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
 
 echo "=== Pacotes basicos (epel = pacotes extras para o dnf) ==="
 sudo dnf install -y epel-release

@@ -4,7 +4,7 @@ set -e
 echo "==========================="
 echo "Atualizacao do sistema"
 echo "==========================="
-sudo dnf update -y
+sudo dnf update -y --exclude='kernel*'   # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
 echo "==========================="
 echo "Instalacao de dependencias"
 echo "==========================="

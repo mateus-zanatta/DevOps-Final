@@ -1,0 +1,38 @@
+Vagrant.configure("2") do |config|
+
+  # Imagem do Rocky Linux 9.
+  config.vm.box = "bento/rockylinux-9"
+
+  # Nome do servidor de aplicacao.
+  config.vm.hostname = "app01"
+
+  # IP da rede privada.
+  config.vm.network "private_network",
+    ip: "192.168.56.3"
+
+  # Porta da aplicacao Node.js.
+  config.vm.network "forwarded_port",
+    guest: 3000,
+    host: 3000,
+    host_ip: "127.0.0.1"
+
+  # Desabilita compartilhamento padrao.
+  config.vm.synced_folder ".", "/vagrant",
+    disabled: true
+
+  # Recebe a chave publica do Jenkins.
+  config.vm.synced_folder "../shared",
+    "/lab-shared"
+
+  # Executa configuracao automatica.
+  config.vm.provision "shell",
+    path: "provision.sh"
+
+  # Recursos da maquina virtual.
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "jenkins-lab-app01"
+    vb.memory = 2048
+    vb.cpus = 2
+  end
+
+end

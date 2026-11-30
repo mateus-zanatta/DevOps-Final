@@ -5,7 +5,8 @@ After=network.target
 [Service]
 User=app
 WorkingDirectory=/opt/notes
-ExecStart=/usr/bin/java -jar {{ app_jar.stdout }}
+# Caminho completo do Java 21: nao depende de qual Java e o padrao
+ExecStart={{ java21_home.stdout }}/bin/java -jar {{ app_jar.stdout }}
 Restart=always
 
 [Install]
