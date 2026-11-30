@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cadastro de Alunos • Laboratório SonarQube</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header><p class="eyebrow">FUNDAMENTOS DE DEVOPS • LABORATÓRIO SONARQUBE</p><h1>Cadastro de alunos</h1><p>CRUD em Node.js para praticar qualidade de código e CI/CD.</p></header>
+    <section class="panel">
+      <h2 id="form-title">Novo aluno</h2>
+      <form id="form">
+        <input id="id" type="hidden" />
+        <label>Nome completo <input id="nome" required minlength="3" maxlength="100" placeholder="Ex.: Ana Silva" /></label>
+        <label>E-mail <input id="email" type="email" required maxlength="150" placeholder="Ex.: ana@exemplo.com" /></label>
+        <label>Curso <select id="curso" required><option value="">Selecione</option><option>Redes de Computadores</option><option>Análise e Desenvolvimento de Sistemas</option><option>Sistemas de Informação</option><option>Ciência da Computação</option></select></label>
+        <div class="actions"><button type="submit" id="save">Cadastrar aluno</button><button type="button" id="cancel" class="secondary" hidden>Cancelar edição</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="heading"><h2>Alunos cadastrados</h2><span id="count">0 alunos</span></div>
+      <div class="scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Curso</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p id="empty">Nenhum aluno cadastrado.</p>
+    </section>
+    <div id="notice" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>

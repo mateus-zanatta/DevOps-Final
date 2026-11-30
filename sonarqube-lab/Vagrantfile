@@ -1,0 +1,24 @@
+# LABORATORIO SONARQUBE + SONARSCANNER
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/rockylinux-9"
+  config.vm.hostname = "sonarqube"
+
+  # Painel web do SonarQube em http://localhost:9000 no Windows
+  config.vm.network "forwarded_port",
+    guest: 9000,
+    host: 9000,
+    host_ip: "127.0.0.1"
+
+  # IP .5 para nao conflitar com a VM do Jenkins (.6).
+  # A rede host-only do VirtualBox aceita 192.168.56.0/21 por padrao.
+  config.vm.network "private_network", ip: "192.168.56.5"
+
+  config.vm.provision "shell", path: "provision.sh"
+
+  # O SonarQube (Elasticsearch interno) precisa de pelo menos 4 GB
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "sonarqube"
+    vb.memory = 4096
+    vb.cpus = 2
+  end
+end
