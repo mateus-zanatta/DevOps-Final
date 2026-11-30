@@ -1,0 +1,1708 @@
+% ==========================================================
+% RELATORIO FINAL - FUNDAMENTOS DE DEVOPS
+% Centro Universitario Senac Pelotas (UNISENAC)
+%
+% COMO USAR NO OVERLEAF
+% 1. Envie este arquivo para o projeto do Overleaf.
+% 2. Crie a pasta "figuras" e envie os prints com os nomes
+%    do roteiro (ex.: figuras/fig-vagrant-up.png).
+% 3. Enquanto um print nao existir, o PDF mostra um quadro
+%    "PRINT PENDENTE" com o nome do arquivo esperado.
+% 4. Trechos em VERMELHO sao pontos para voce conferir ou
+%    completar. Remova o \ajuste{...} depois de ajustar.
+% ==========================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Idioma e codificacao ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+
+% ---------- Layout ----------
+\usepackage[top=3cm,left=3cm,bottom=2cm,right=2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{indentfirst}
+\setlength{\parskip}{0.3em}
+
+% ---------- Tabelas, figuras e cores ----------
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[font=small,labelfont=bf]{caption}
+
+% ---------- Codigo-fonte ----------
+\usepackage{listings}
+\definecolor{fundo}{RGB}{246,248,250}
+\definecolor{comentario}{RGB}{90,120,90}
+\definecolor{palavra}{RGB}{0,70,160}
+\definecolor{texto}{RGB}{150,60,0}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{fundo},
+  commentstyle=\color{comentario}\itshape,
+  keywordstyle=\color{palavra}\bfseries,
+  stringstyle=\color{texto},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, breakatwhitespace=false,
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  tabsize=2, numbers=left, numberstyle=\tiny\color{gray},
+  xleftmargin=1.5em, framexleftmargin=1.5em,
+  captionpos=t, aboveskip=0.8em, belowskip=0.8em,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ã}{{\~a}}1 {õ}{{\~o}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1
+    {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {Â}{{\^A}}1 {Ê}{{\^E}}1 {Ô}{{\^O}}1
+    {à}{{\`a}}1 {À}{{\`A}}1 {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+}
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Lista de códigos}
+
+% ---------- Links ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------- Atalhos ----------
+% Ponto para o aluno ajustar (aparece em vermelho no PDF)
+\newcommand{\ajuste}[1]{\textcolor{red}{[#1]}}
+% Comando ou nome de arquivo no meio do texto
+\newcommand{\cmd}[1]{\texttt{#1}}
+% Evita linhas estouradas por comandos longos no texto
+\tolerance=2000
+\emergencystretch=3em
+
+% Print de tela: \printtela[largura]{arquivo.png}{legenda}
+% Se o arquivo ainda nao existir em figuras/, mostra um quadro.
+\newcommand{\printtela}[3][0.9\textwidth]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{figuras/#2}{%
+      \includegraphics[width=#1,keepaspectratio]{figuras/#2}%
+    }{%
+      \fbox{\parbox[c][3.2cm][c]{0.8\textwidth}{\centering
+        \textcolor{red}{\textbf{PRINT PENDENTE}}\\[0.3em]
+        \texttt{figuras/\detokenize{#2}}}}%
+    }
+    \caption{#3}
+    \label{fig:#2}
+  \end{figure}%
+}
+
+% ==========================================================
+\begin{document}
+
+% ---------------------- CAPA ------------------------------
+\begin{titlepage}
+  \centering
+  {\large\textbf{CENTRO UNIVERSITÁRIO SENAC PELOTAS (UNISENAC)}}\\[0.4em]
+  {\large Curso Superior de Tecnologia em \ajuste{Redes de Computadores / ADS}}\\[0.4em]
+  {\large Unidade Curricular: Fundamentos de DevOps}
+
+  \vfill
+  {\Large Mateus \ajuste{sobrenome}}
+
+  \vfill
+  {\LARGE\textbf{Relatório das Atividades Práticas de\\[0.3em] Fundamentos de DevOps}}\\[1em]
+  {\large Vagrant, Git e GitHub, Ansible, SonarQube e Jenkins}
+
+  \vfill
+  \begin{flushright}
+    \begin{minipage}{0.55\textwidth}
+      Relatório técnico apresentado como trabalho final da unidade curricular
+      Fundamentos de DevOps, ministrada pelo Prof. Augusto da Rosa Muniz
+      (Guto Muniz).
+    \end{minipage}
+  \end{flushright}
+
+  \vfill
+  Pelotas -- RS\\
+  2026
+\end{titlepage}
+
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+
+% ==========================================================
+\section{Introdução}
+% ==========================================================
+
+\subsection{O que é DevOps}
+
+DevOps é um conjunto de práticas e, principalmente, uma cultura de trabalho
+que aproxima as equipes de desenvolvimento (\textit{Dev}) e de operações
+(\textit{Ops}). O objetivo é encurtar o ciclo de desenvolvimento de software
+e entregar versões com mais frequência, mais qualidade e menos risco.
+Como foi destacado em aula, DevOps não é uma ferramenta: é uma forma de
+trabalhar em que as duas equipes colaboram durante todo o ciclo de vida do
+software, e em que a equipe de operações passa a usar técnicas de
+desenvolvimento, como versionamento e automação.
+
+Historicamente, desenvolvimento e infraestrutura trabalhavam em ``silos''.
+Cada \textit{deploy} era um evento grande, manual e arriscado, que envolvia
+vários times. O movimento ágil reduziu o tamanho das entregas, mas a
+infraestrutura continuou manual. O DevOps surge para fechar essa lacuna,
+organizando o trabalho em um ciclo contínuo: definir, planejar, codificar,
+fazer o \textit{build}, testar, liberar, implantar, operar e monitorar.
+
+\subsection{Importância da integração entre desenvolvimento e operações}
+
+Quando quem escreve o código e quem mantém o servidor trabalham juntos,
+os problemas aparecem mais cedo e são resolvidos por quem entende do
+assunto. Isso diminui o famoso ``funciona na minha máquina'', aumenta a
+velocidade de entrega (\textit{time to market}), melhora a estabilidade do
+ambiente e cria responsabilidade compartilhada pelo resultado.
+
+\subsection{Por que automatizar}
+
+As práticas trabalhadas na disciplina têm um ponto em comum: transformar
+tarefas manuais e repetitivas em processos automatizados, descritos como
+código e, por isso, reproduzíveis.
+
+\begin{itemize}
+  \item \textbf{Versionamento (Git):} registra quem alterou o quê e quando,
+        permite voltar versões e trabalhar em equipe sem sobrescrever o
+        trabalho dos outros.
+  \item \textbf{Infraestrutura como Código (Vagrant e Ansible):} máquinas e
+        configurações passam a ser arquivos de texto versionados. O mesmo
+        arquivo cria sempre o mesmo ambiente.
+  \item \textbf{Containers (Docker):} empacotam a aplicação com suas
+        dependências, garantindo que ela rode igual em qualquer lugar.
+  \item \textbf{Análise de código (SonarQube):} encontra bugs,
+        vulnerabilidades e problemas de manutenção antes do \textit{deploy}.
+  \item \textbf{Pipelines (Jenkins):} encadeiam \textit{build}, testes,
+        análise e \textit{deploy} de forma automática a cada mudança.
+\end{itemize}
+
+\subsection{Objetivo das práticas e deste relatório}
+
+O objetivo das atividades práticas foi montar, em laboratório, um pequeno
+ecossistema DevOps: criar servidores virtuais com Vagrant, versionar tudo com
+Git e GitHub, configurar servidores de aplicação e de banco com Ansible,
+avaliar a qualidade de um código com SonarQube e automatizar a entrega de uma
+aplicação com Jenkins. Este relatório documenta essas atividades em ordem,
+com os arquivos de configuração, os comandos e suas explicações, as
+evidências (prints) e os problemas encontrados, de forma que outra pessoa
+consiga reproduzi-las.
+
+\subsection{Ambiente utilizado}
+
+Todas as atividades foram feitas em um computador com Windows, usando o
+Oracle VirtualBox como \textit{provider} (software que executa as máquinas
+virtuais) e o Vagrant 2.4.9. A ideia inicial era usar o VMware
+Workstation, mas ele não estava instalado e a troca para o VirtualBox
+está explicada na Seção~\ref{sec:vagrant-problemas}. Todas as VMs usam a
+\textit{box} \cmd{bento/rockylinux-9} (Rocky Linux 9) e se comunicam pela
+rede \textit{host-only} do VirtualBox (faixa 192.168.56.0/24). Os arquivos ficam no
+repositório \url{https://github.com/mateus-zanatta/DevOps-Final}
+A Tabela~\ref{tab:vms} resume as máquinas criadas.
+
+\begin{table}[H]
+  \centering
+  \caption{Máquinas virtuais criadas nos laboratórios}
+  \label{tab:vms}
+  \small
+  \begin{tabularx}{\textwidth}{l l l l X}
+    \toprule
+    \textbf{Laboratório} & \textbf{Hostname} & \textbf{IP privado} & \textbf{RAM} & \textbf{Portas (VM $\rightarrow$ Windows)} \\
+    \midrule
+    Vagrant      & web01        & --           & 1 GB & 80 $\rightarrow$ 8080 \\
+    Ansible      & control-node & 192.168.56.2  & 2 GB & -- \\
+    Ansible      & app01        & 192.168.56.3  & 1,5 GB & 8080 $\rightarrow$ 8081 \\
+    Ansible      & db01         & 192.168.56.4  & 1 GB & 3306 $\rightarrow$ 3312 \\
+    SonarQube    & sonarqube    & 192.168.56.5  & 4 GB & 9000 $\rightarrow$ 9000 \\
+    Jenkins      & jenkins      & 192.168.56.6  & 4 GB & 8080 $\rightarrow$ 8080 \\
+    Jenkins      & app01        & 192.168.56.3  & 2 GB & 3000 $\rightarrow$ 3000 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Os dois laboratórios com servidor \cmd{app01} usam o mesmo IP
+(192.168.56.3), e os laboratórios Vagrant e Jenkins usam a porta 8080 do
+Windows. Por isso cada laboratório foi executado separadamente, desligando o
+anterior com \cmd{vagrant halt}.
+
+% ==========================================================
+\section{Desenvolvimento}
+% ==========================================================
+
+% ----------------------------------------------------------
+\subsection{Atividade com Vagrant}
+% ----------------------------------------------------------
+
+\subsubsection{O que é o Vagrant e para que foi usado}
+
+O Vagrant, da HashiCorp, é uma ferramenta de linha de comando para criar e
+gerenciar máquinas virtuais a partir de um arquivo de configuração chamado
+\cmd{Vagrantfile}. Em vez de instalar um sistema operacional manualmente,
+clicando em telas de instalação, descreve-se a máquina em código: qual imagem
+usar (\textit{box}), quanta memória, qual rede, quais portas e qual script
+executar depois de criada (\textit{provisionamento}). Na disciplina, o Vagrant
+foi a base de todos os laboratórios: cada servidor (control-node, app01,
+db01, sonarqube, jenkins) é uma pasta com seu próprio \cmd{Vagrantfile} e
+seu próprio \cmd{provision.sh}, seguindo a regra ``um Vagrantfile por
+diretório''.
+
+Três conceitos são centrais:
+\begin{itemize}
+  \item \textbf{Box:} imagem base do sistema operacional. Usamos
+        \cmd{bento/rockylinux-9}, baixada uma vez e reutilizada por todas as VMs.
+  \item \textbf{Provider:} o software que executa a VM. Usamos o Oracle
+        VirtualBox (\cmd{virtualbox}), gratuito e suportado nativamente
+        pelo Vagrant, sem plugin extra.
+  \item \textbf{Provisionamento:} script executado automaticamente na
+        criação da VM, que instala e configura os programas.
+\end{itemize}
+
+\subsubsection{Objetivo da atividade}
+
+Criar uma VM Rocky Linux 9 que, sem nenhuma intervenção manual, instale o
+servidor web Apache, copie uma página HTML e a disponibilize no navegador do
+Windows pelo endereço \url{http://localhost:8080}.
+
+\subsubsection{Arquivos de configuração}
+
+O Código~\ref{lst:vagrantfile} mostra o \cmd{Vagrantfile} do laboratório.
+
+\begin{lstlisting}[language=Ruby,caption={Vagrantfile do laboratório Apache},label={lst:vagrantfile}]
+Vagrant.configure("2") do |config|
+  # Imagem base (box): Rocky Linux 9
+  config.vm.box = "bento/rockylinux-9"
+  # Nome da maquina dentro do Linux
+  config.vm.hostname = "web01"
+  # Porta 80 da VM aparece como 8080 no Windows
+  config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
+  # A pasta do Vagrantfile aparece como /vagrant dentro da VM
+  config.vm.synced_folder ".", "/vagrant"
+  # Script que roda na criacao da VM
+  config.vm.provision "shell", path: "provision.sh"
+  # Provider VirtualBox: nome, memoria e CPUs da VM
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "web01"
+    vb.memory = 1024
+    vb.cpus = 2
+  end
+end
+\end{lstlisting}
+
+Explicação das linhas principais:
+\begin{itemize}
+  \item \cmd{Vagrant.configure("2")}: usa a versão 2 do formato de configuração.
+  \item \cmd{config.vm.box}: define a imagem base.
+  \item \cmd{config.vm.hostname}: nome da máquina dentro do Linux.
+  \item \cmd{forwarded\_port}: redireciona a porta 80 da VM (Apache) para a
+        porta 8080 do Windows. O \cmd{host\_ip: "127.0.0.1"} faz a porta
+        responder só no próprio computador, sem expor para a rede.
+        Portas redirecionadas no host devem ser maiores que 1024.
+  \item \cmd{synced\_folder}: compartilha a pasta do projeto com a VM em
+        \cmd{/vagrant}; é por ela que o script encontra o HTML.
+  \item \cmd{config.vm.provision}: executa o \cmd{provision.sh} na criação.
+  \item \cmd{config.vm.provider "virtualbox"}: ajustes da VM no VirtualBox
+        (nome exibido no VirtualBox, 1 GB de RAM e 2 CPUs).
+\end{itemize}
+
+\begin{lstlisting}[language=bash,caption={provision.sh: instalação do Apache},label={lst:provision-apache}]
+#!/usr/bin/env bash
+echo "Instalando o Apache e configurando..."
+dnf install -y httpd firewalld           # instala o servidor web e o firewall
+mkdir -p /var/www/html
+cp -r /vagrant/html/. /var/www/html/     # copia a pagina do projeto
+systemctl enable httpd                   # inicia junto com o sistema
+systemctl start httpd                    # inicia agora
+# liberar porta 80 no firewall
+systemctl enable firewalld
+systemctl start firewalld
+firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+\end{lstlisting}
+
+\printtela{fig-vagrant-arquivos.png}{Estrutura do laboratório Vagrant no VS Code}
+
+\subsubsection{Procedimentos e comandos}
+
+A Tabela~\ref{tab:vagrant-cmds} resume os comandos usados e o que cada um faz.
+Todos são executados no PowerShell, dentro da pasta do \cmd{Vagrantfile}.
+
+\begin{table}[H]
+  \centering
+  \caption{Comandos do Vagrant utilizados}
+  \label{tab:vagrant-cmds}
+  \small
+  \begin{tabularx}{\textwidth}{>{\ttfamily}l X}
+    \toprule
+    \textbf{\rmfamily Comando} & \textbf{Função} \\
+    \midrule
+    vagrant init                 & Cria um \cmd{Vagrantfile} inicial na pasta. \\
+    vagrant up --provider=virtualbox & Cria e liga a VM; na primeira vez também executa o provisionamento. \\
+    vagrant status               & Mostra o estado da VM (\textit{running}, \textit{not running}). \\
+    vagrant port                 & Lista os redirecionamentos de porta. \\
+    vagrant ssh                  & Abre um terminal SSH dentro da VM. \\
+    vagrant reload --provision   & Reinicia a VM aplicando mudanças do \cmd{Vagrantfile} e rodando o script de novo. \\
+    vagrant halt                 & Desliga a VM, mantendo o disco. \\
+    vagrant destroy -f           & Apaga a VM (a \textit{box} continua no computador). \\
+    vagrant global-status        & Lista todas as VMs do Vagrant no computador. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Primeiro foi conferida a instalação do Vagrant e do VirtualBox:
+
+\begin{lstlisting}[language=bash]
+vagrant --version        # versao do Vagrant
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" --version
+\end{lstlisting}
+
+O \cmd{VBoxManage} é a ferramenta de linha de comando do VirtualBox; o
+caminho completo é necessário porque o instalador não a coloca no
+\textit{PATH} do Windows. No ambiente utilizado, o Vagrant estava na
+versão 2.4.9.
+
+\printtela{fig-vagrant-versao.png}{Versões do Vagrant e do VirtualBox instalados}
+
+Em seguida a VM foi criada. O Vagrant baixou a \textit{box}, criou a VM no
+VirtualBox, configurou rede e porta e executou o \cmd{provision.sh}:
+
+\begin{lstlisting}[language=bash]
+vagrant up --provider=virtualbox
+\end{lstlisting}
+
+O parâmetro \cmd{--provider=virtualbox} deixa explícito qual
+\textit{provider} usar. O VirtualBox já é o padrão do Vagrant, mas a opção
+evita que ele tente outro \textit{provider} instalado no computador.
+
+\printtela{fig-vagrant-up.png}{Final da execução do \texttt{vagrant up}, com o provisionamento do Apache}
+
+\printtela{fig-vagrant-status.png}{\texttt{vagrant status} e \texttt{vagrant port}: VM em execução e porta 80 redirecionada para 8080}
+
+Dentro da VM, o funcionamento do Apache foi conferido:
+
+\begin{lstlisting}[language=bash]
+vagrant ssh
+hostname                                 # nome da VM
+sudo systemctl status httpd --no-pager   # Apache "active (running)"
+curl localhost                           # HTML servido pelo Apache
+sudo firewall-cmd --list-services        # deve conter "http"
+ls /vagrant                              # pasta compartilhada com o Windows
+exit
+\end{lstlisting}
+
+\printtela{fig-vagrant-ssh.png}{Testes dentro da VM: hostname, serviço httpd e resposta do \texttt{curl}}
+
+\subsubsection{Resultados obtidos}
+
+A página HTML foi exibida no navegador do Windows em
+\url{http://localhost:8080}, comprovando que a VM foi criada, o Apache foi
+instalado pelo script e o redirecionamento de porta funcionou. Por fim, a VM
+foi desligada com \cmd{vagrant halt}.
+
+\printtela{fig-vagrant-navegador.png}{Página servida pelo Apache da VM, acessada no navegador do Windows}
+
+\printtela{fig-vagrant-halt.png}{VM desligada com \texttt{vagrant halt}}
+
+\subsubsection{Problemas encontrados e soluções}\label{sec:vagrant-problemas}
+% Mateus: mantenha so os problemas que aconteceram com voce.
+
+\begin{itemize}
+  \item \textbf{Plugin do VMware não instalado:} no início, o
+        \cmd{vagrant plugin list} não mostrava o \cmd{vagrant-vmware-desktop},
+        e sem ele o Vagrant não consegue criar VMs no VMware. Solução:
+        instalar o plugin com \cmd{vagrant plugin install vagrant-vmware-desktop}
+        e conferir de novo com \cmd{vagrant plugin list}, que passou a mostrar
+        a versão 3.0.5.
+  \item \textbf{Vagrant VMware Utility ausente:} mesmo com o plugin
+        instalado, o primeiro \cmd{vagrant up} falhou com a mensagem
+        \textit{``Vagrant encountered an error while attempting to load the
+        utility service key file''}, apontando que o arquivo
+        \cmd{vagrant-utility.client.crt} não existia em
+        \cmd{C:/ProgramData/hashicorp/vagrant-vmware-desktop/certificates}
+        (Figura~\ref{fig:fig-vagrant-erro-utility.png}). O plugin é só a
+        ``ponte'' dentro do Vagrant; quem conversa de fato com o VMware é um
+        serviço separado do Windows, o \textit{Vagrant VMware Utility}, e é
+        a instalação dele que gera esses certificados.
+  \item \textbf{VMware Workstation não instalado (troca para o
+        VirtualBox):} ao tentar instalar o \textit{Vagrant VMware Utility},
+        o instalador recusou a instalação porque o próprio VMware Workstation
+        não estava instalado no computador. Ou seja, o plugin e o utilitário
+        não tinham um VMware para controlar. Solução: trocar o
+        \textit{provider} para o \textbf{Oracle VirtualBox}, que é
+        gratuito e suportado pelo Vagrant sem plugin. A mudança exigiu:
+        \begin{itemize}
+          \item instalar o VirtualBox e remover o plugin com
+                \cmd{vagrant plugin uninstall vagrant-vmware-desktop};
+          \item trocar, em todos os \cmd{Vagrantfile}s, o bloco
+                \cmd{config.vm.provider "vmware\_desktop"} (com
+                \cmd{v.vmx["memsize"]} e \cmd{v.vmx["numvcpus"]}) por
+                \cmd{config.vm.provider "virtualbox"} com \cmd{vb.memory} e
+                \cmd{vb.cpus};
+          \item trocar a \textit{box} para \cmd{bento/rockylinux-9}, que
+                já vem com os \textit{Guest Additions} do VirtualBox
+                (necessários para as pastas compartilhadas, como
+                \cmd{/vagrant});
+          \item mudar os IPs das redes privadas de 192.168.1.x para
+                192.168.56.x, porque a rede \textit{host-only} do VirtualBox
+                só aceita, por padrão, endereços da faixa 192.168.56.0/21.
+                Com isso foram atualizados também o \cmd{/etc/hosts} das
+                VMs do Ansible e o IP do \cmd{app01} no \cmd{Jenkinsfile};
+          \item instalar o \cmd{firewalld} junto com o Apache no
+                \cmd{provision.sh}, porque a \textit{box} da Bento não o
+                traz instalado.
+        \end{itemize}
+  \item \textbf{VirtualBox com erro \cmd{E\_ACCESSDENIED}:} ao rodar o
+        Vagrant em um PowerShell aberto como administrador, o VirtualBox
+        recusou o acesso (\cmd{E\_ACCESSDENIED}). Isso acontece porque o
+        VirtualBox guarda as VMs e a configuração no perfil do usuário, e o
+        PowerShell como administrador roda com outro contexto de
+        permissões, que não enxerga essas VMs. Solução: fechar esse
+        PowerShell e usar sempre um PowerShell normal, sem
+        ``Executar como administrador''.
+  \item \textbf{Hyper-V ativo no Windows:} quando o Hyper-V (ou a
+        Plataforma de Máquina Virtual) está ligado, o VirtualBox fica lento
+        ou não liga a VM. Solução, se acontecer: \cmd{bcdedit /set
+        hypervisorlaunchtype off} em um PowerShell como administrador e
+        reiniciar o computador.
+  \item \textbf{Final de linha do Windows:} um script salvo com CRLF gera o
+        erro \cmd{/usr/bin/env: 'bash\textbackslash r'}. Solução: salvar o
+        \cmd{provision.sh} com final de linha LF e registrar isso no
+        \cmd{.gitattributes}.
+  \item \textbf{Alterações no script não aplicadas:} o provisionamento roda
+        só na criação. Solução: \cmd{vagrant reload --provision}.
+\end{itemize}
+
+\printtela{fig-vagrant-erro-utility.png}{Erro do \cmd{vagrant up} com o provider VMware, antes da troca para o VirtualBox}
+
+\subsubsection{O papel do Vagrant em ambientes reproduzíveis}
+
+O Vagrant transforma a criação de um servidor em um arquivo de texto. Com o
+mesmo \cmd{Vagrantfile} e o mesmo \cmd{provision.sh}, qualquer colega cria
+uma VM idêntica com um único comando, o que acaba com diferenças de
+configuração entre máquinas. Como os arquivos são pequenos, eles podem ser
+versionados no Git, revisados e recriados do zero sempre que algo der
+errado (\cmd{vagrant destroy} seguido de \cmd{vagrant up}). Nos laboratórios
+seguintes isso foi essencial: os ambientes de Ansible, SonarQube e Jenkins
+foram todos montados assim.
+
+% ----------------------------------------------------------
+\subsection{Atividade com Git e GitHub}
+% ----------------------------------------------------------
+
+\subsubsection{Conceitos}
+
+O \textbf{Git} é um sistema de controle de versão distribuído: ele registra
+cada mudança feita nos arquivos de um projeto, guardando quem alterou, quando
+e o quê. O \textbf{GitHub} é um serviço que hospeda repositórios Git na
+internet.
+
+\begin{itemize}
+  \item \textbf{Repositório local:} a cópia do projeto no computador, com
+        todo o histórico guardado na pasta oculta \cmd{.git}.
+  \item \textbf{Repositório remoto:} a cópia hospedada no GitHub, usada como
+        ponto central para compartilhar o trabalho (aqui chamado
+        \cmd{origin}).
+  \item \textbf{Commit:} um ``retrato'' do projeto em um momento, com uma
+        mensagem explicando a mudança. É parecido com um \textit{snapshot}
+        de máquina virtual.
+  \item \textbf{Push:} envia os commits locais para o repositório remoto.
+  \item \textbf{Pull:} traz os commits do remoto para o repositório local.
+  \item \textbf{Branch:} uma linha de desenvolvimento separada da principal
+        (\cmd{main}), usada para trabalhar sem quebrar o que já funciona.
+        Depois de pronta, a branch é mesclada (\textit{merge}).
+\end{itemize}
+
+\subsubsection{Objetivo e uso na disciplina}
+
+Versionar todos os laboratórios do trabalho no repositório
+\cmd{DevOps-Final}. O Git foi usado em três papéis: guardar o histórico
+dos arquivos de infraestrutura (\cmd{Vagrantfile}, playbooks, scripts);
+servir de origem do código para a análise do SonarQube (a VM clona o
+repositório); e ser o ponto de partida do pipeline do Jenkins, que baixa o
+código do GitHub a cada execução.
+
+\subsubsection{Procedimentos e comandos}
+
+Primeiro foi configurada a identidade, que fica registrada em cada commit:
+
+\begin{lstlisting}[language=bash]
+git --version
+git config --global user.name "Seu Nome"
+git config --global user.email "seu-email@exemplo.com"
+git config --global core.autocrlf input   # nao converter scripts para CRLF
+git config --global --list
+\end{lstlisting}
+
+\printtela{fig-git-config.png}{Versão do Git e configuração de identidade}
+
+O repositório no GitHub já tinha um commit com o \cmd{README.md}. \ajuste{Mateus: se o seu repositório estava vazio, troque esta frase por ``O repositório no GitHub foi criado vazio, então o \textit{pull} inicial não trouxe nada.''} Por isso,
+antes do primeiro \textit{push} foi feito um \textit{pull}: sem ele, o GitHub
+recusaria o envio, porque os históricos local e remoto seriam diferentes.
+
+\begin{lstlisting}[language=bash]
+cd D:\Trabalho-Final-DevOps
+git init                       # cria o repositorio local (.git)
+git branch -M main             # branch principal chamada main
+git remote add origin https://github.com/mateus-zanatta/DevOps-Final.git
+git remote -v                  # confere a URL do remoto
+git pull origin main           # traz o README ja existente no GitHub
+\end{lstlisting}
+
+\printtela{fig-git-init.png}{Criação do repositório local, ligação com o GitHub e \textit{pull} inicial}
+
+Foi criado um \cmd{.gitignore} para não versionar arquivos gerados nem
+pastas internas do Vagrant, que contêm o estado das VMs e chaves privadas,
+e um \cmd{.gitattributes} para manter os scripts com final de linha LF:
+
+\begin{lstlisting}[caption={.gitignore e .gitattributes do repositório}]
+# .gitignore
+.vagrant/
+node_modules/
+target/
+.scannerwork/
+data/
+*.log
+.env
+
+# .gitattributes
+*.sh text eol=lf
+Vagrantfile text eol=lf
+\end{lstlisting}
+
+Em seguida, o primeiro commit e o envio para o GitHub:
+
+\begin{lstlisting}[language=bash]
+git status                     # arquivos novos (untracked)
+git add .                      # move tudo para a staging area
+git status                     # arquivos prontos para o commit
+git commit -m "feat(vagrant): adiciona laboratorio Apache com Vagrant"
+git push -u origin main        # envia; -u liga a main local a remota
+\end{lstlisting}
+
+\printtela{fig-git-status.png}{\texttt{git status} antes e depois do \texttt{git add}}
+
+\printtela{fig-git-commit-push.png}{Commit e \textit{push} para o GitHub}
+
+Para praticar o uso de branches, uma alteração no \cmd{README.md} foi feita
+em uma branch separada, publicada e integrada à \cmd{main} por um
+\textit{pull request} no GitHub. Depois, o \cmd{git pull} trouxe o
+\textit{merge} para o computador:
+
+\begin{lstlisting}[language=bash]
+git checkout -b docs/readme-laboratorios
+git add README.md
+git commit -m "docs: descreve os laboratorios no README"
+git push -u origin docs/readme-laboratorios
+# (pull request aberto e mesclado no GitHub)
+git checkout main
+git pull
+git branch
+git log --oneline --graph -10
+\end{lstlisting}
+
+A outra forma de integrar, sem \textit{pull request}, seria
+\cmd{git merge docs/readme-laboratorios} estando na \cmd{main}. As mensagens
+de commit seguem o padrão \cmd{tipo(escopo): descrição} (por exemplo
+\cmd{feat}, \cmd{fix}, \cmd{docs}), visto na Tarefa 5, que deixa o histórico
+fácil de ler.
+
+\printtela{fig-git-branch.png}{Criação da branch, commit e \textit{push} da branch}
+
+\printtela{fig-github-pr.png}{\textit{Pull request} mesclado no GitHub}
+
+\printtela{fig-git-log.png}{\texttt{git pull}, \texttt{git branch} e histórico com \texttt{git log --graph}}
+
+\subsubsection{Resultados obtidos}
+
+Todos os laboratórios ficaram versionados no GitHub, com um histórico de
+commits que mostra a evolução do trabalho.
+
+\printtela{fig-github-repo.png}{Repositório \texttt{DevOps-Final} no GitHub}
+
+\printtela{fig-github-commits.png}{Histórico de commits no GitHub}
+
+\printtela{fig-github-arquivo.png}{Arquivo versionado visualizado no GitHub}
+
+\subsubsection{Problemas encontrados e soluções}
+\begin{itemize}
+  \item \textbf{\textit{Push} recusado (\textit{rejected, fetch first}):}
+        o remoto já tinha o commit do README. Solução: \cmd{git pull origin main}
+        antes do primeiro \textit{push}.
+  \item \textbf{Autenticação:} o GitHub não aceita mais senha no terminal; a
+        autenticação foi feita pelo navegador (Git Credential Manager), sem
+        expor tokens.
+\end{itemize}
+
+\subsubsection{Importância do versionamento em DevOps}
+
+Em DevOps tudo vira código: a aplicação, a infraestrutura (Vagrant), a
+configuração (Ansible) e o próprio pipeline (Jenkinsfile). O Git é o que
+torna esse código confiável: qualquer mudança fica registrada, pode ser
+revisada antes de entrar na \cmd{main} e pode ser desfeita se causar erro.
+Ele também é o gatilho da automação: um novo commit é o que dispara a
+análise e o \textit{deploy}.
+
+% ----------------------------------------------------------
+\subsection{Atividade com Ansible}
+% ----------------------------------------------------------
+
+\subsubsection{Conceitos}
+
+O \textbf{Ansible} é uma ferramenta \textit{open source} de automação e
+gerenciamento de configuração. As configurações são descritas em
+\textbf{playbooks}, arquivos YAML que dizem qual deve ser o estado final do
+servidor (``o pacote \cmd{mariadb-server} deve estar instalado'', ``o
+serviço deve estar ativo''). O Ansible conecta nos servidores e aplica esse
+estado.
+
+Isso é \textbf{Infraestrutura como Código (IaC)}: a configuração dos
+servidores deixa de ser um conjunto de comandos digitados à mão e passa a
+ser um código versionável, revisável e reproduzível.
+
+\begin{itemize}
+  \item \textbf{Control node:} a máquina onde o Ansible está instalado e de
+        onde os playbooks são executados. No laboratório:
+        \cmd{control-node} (192.168.56.2).
+  \item \textbf{Managed hosts:} as máquinas gerenciadas. Não precisam de
+        agente, apenas de SSH e Python: \cmd{app01} (192.168.56.3) e
+        \cmd{db01} (192.168.56.4).
+  \item \textbf{Inventário:} arquivo com a lista e os grupos de máquinas.
+  \item \textbf{Módulos:} comandos prontos do Ansible (\cmd{dnf}, \cmd{user},
+        \cmd{template}, \cmd{service}, \cmd{firewalld}...).
+  \item \textbf{Roles:} forma de organizar tarefas em pastas reutilizáveis
+        (\cmd{tasks}, \cmd{handlers}, \cmd{vars}, \cmd{templates}...).
+\end{itemize}
+
+\subsubsection{Objetivo e ambiente}
+
+Configurar automaticamente dois servidores: o \cmd{db01} com o banco
+MariaDB e o \cmd{app01} com a aplicação Java Easy Notes (Spring Boot), que
+grava anotações nesse banco. O ambiente tem três VMs criadas com Vagrant,
+cada uma em sua pasta:
+
+\begin{lstlisting}
+ansible-lab/
+|-- app01/          Vagrantfile, provision.sh
+|-- db01/           Vagrantfile, provision.sh
+`-- control-node/   Vagrantfile, provision.sh
+    |-- Easy-Notes-Java/          codigo da aplicacao
+    `-- ansible/
+        |-- .ansible.cfg
+        |-- inventory/hosts.ini
+        |-- vars/main.yml
+        |-- playbooks/  db.yaml, app.yml, templates/
+        `-- roles/      configuracao-default-so/, configuracao-mariadb/
+\end{lstlisting}
+
+O \cmd{provision.sh} do control-node instala o Ansible e registra os nomes
+das três máquinas no \cmd{/etc/hosts}, para que elas se encontrem pelo nome:
+
+\begin{lstlisting}[language=bash,caption={Trecho do provision.sh do control-node}]
+sudo dnf install -y epel-release git vim wget curl unzip net-tools python3
+sudo dnf install -y ansible          # Ansible vem do repositorio EPEL
+sudo tee -a /etc/hosts > /dev/null <<EOT
+192.168.56.2 control-node
+192.168.56.3 app01
+192.168.56.4 db01
+EOT
+\end{lstlisting}
+
+\begin{lstlisting}[language=Ruby,caption={Vagrantfile do db01}]
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/rockylinux-9"
+  config.vm.hostname = "db01"
+  config.vm.network "forwarded_port", guest: 3306, host: 3312
+  config.vm.network "private_network", ip: "192.168.56.4"
+  # Recebe a chave publica gerada pelo control-node
+  config.vm.synced_folder "../shared", "/lab-shared"
+  config.vm.provision "shell", path: "provision.sh"
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "ansible-db01"
+    vb.memory = 1024
+    vb.cpus = 2
+  end
+end
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+cd ansible-lab\control-node ; vagrant up --provider=virtualbox
+cd ..\db01 ;                 vagrant up --provider=virtualbox
+cd ..\app01 ;                vagrant up --provider=virtualbox
+vagrant global-status        # lista as tres VMs
+\end{lstlisting}
+
+
+O \cmd{control-node} sobe primeiro porque é o \cmd{provision.sh} dele que gera a
+chave SSH e grava a parte pública na pasta \cmd{ansible-lab/shared}; o
+\cmd{db01} e o \cmd{app01} leem essa chave ao serem criados.
+\printtela{fig-ansible-vms.png}{As três VMs do laboratório Ansible em execução}
+
+\subsubsection{Comunicação via SSH}
+
+O Ansible é \textit{agentless}: ele entra nos servidores por SSH. Para não
+depender de senha, o \cmd{provision.sh} do control-node gera um par de
+chaves (\cmd{ssh-keygen}) para o usuário \cmd{vagrant} e copia apenas a
+chave \textbf{pública} para a pasta compartilhada \cmd{ansible-lab/shared}.
+O \cmd{provision.sh} do app01 e do db01 lê essa chave e a adiciona ao
+\cmd{authorized\_keys}. A chave \textbf{privada} nunca sai do control-node.
+Nas aulas a chave pública era copiada à mão para dentro do script; automatizar
+essa etapa evitou repetir a cópia sempre que o control-node era recriado.
+
+\begin{lstlisting}[language=bash,caption={Distribuição da chave SSH pelos scripts de provisionamento}]
+# --- control-node/provision.sh ---
+if [ ! -f /home/vagrant/.ssh/id_ed25519 ]; then
+  sudo -u vagrant ssh-keygen -t ed25519 -N "" -f /home/vagrant/.ssh/id_ed25519
+fi
+cp /home/vagrant/.ssh/id_ed25519.pub /lab-shared/control-node.pub
+
+# --- app01/provision.sh e db01/provision.sh ---
+grep -qxF "$(cat /lab-shared/control-node.pub)" /home/vagrant/.ssh/authorized_keys || \
+  cat /lab-shared/control-node.pub >> /home/vagrant/.ssh/authorized_keys
+\end{lstlisting}
+
+Por isso o control-node é criado primeiro, e depois o db01 e o app01.
+
+\begin{lstlisting}[language=bash]
+vagrant ssh                  # entra no control-node
+ansible --version
+cat /etc/hosts
+ssh vagrant@app01 hostname   # responde sem pedir senha
+ssh vagrant@db01 hostname
+\end{lstlisting}
+
+\printtela{fig-ansible-version.png}{Versão do Ansible e resolução de nomes no control-node}
+
+\printtela{fig-ansible-ssh.png}{Acesso SSH sem senha do control-node para app01 e db01}
+
+\subsubsection{Configuração e inventário}
+
+\begin{lstlisting}[caption={.ansible.cfg}]
+[defaults]
+inventory = /vagrant/ansible/inventory/hosts.ini
+roles_path = /vagrant/ansible/roles
+host_key_checking = False
+\end{lstlisting}
+
+\begin{lstlisting}[caption={inventory/hosts.ini}]
+[apps]
+app01
+
+[dbs]
+db01
+\end{lstlisting}
+
+O inventário divide as máquinas em dois grupos: \cmd{apps} (aplicação) e
+\cmd{dbs} (banco). Os nomes \cmd{app01} e \cmd{db01} são resolvidos pelo
+\cmd{/etc/hosts}. No \cmd{.ansible.cfg}, \cmd{host\_key\_checking = False}
+evita a pergunta de confirmação da chave do servidor no primeiro acesso
+(aceitável só em laboratório).
+
+\begin{lstlisting}[language=bash]
+cp /vagrant/ansible/.ansible.cfg ~/.ansible.cfg
+cd /vagrant/ansible
+cat ~/.ansible.cfg
+cat inventory/hosts.ini
+find . -type f | sort
+ansible all -m ping
+\end{lstlisting}
+
+\printtela{fig-ansible-inventario.png}{Arquivo de configuração e inventário do Ansible}
+
+\printtela{fig-ansible-estrutura.png}{Estrutura de arquivos do projeto Ansible}
+
+O módulo \cmd{ping} do Ansible não é o ping de rede: ele entra por SSH e
+executa um pequeno programa Python no servidor. A resposta \cmd{pong}
+confirma que o Ansible consegue gerenciar as duas máquinas.
+
+\printtela{fig-ansible-ping.png}{Teste de conectividade com \texttt{ansible all -m ping}}
+
+\subsubsection{Playbook do banco de dados (db01)}
+
+O playbook \cmd{db.yaml} é curto porque o trabalho fica nas roles:
+
+\begin{lstlisting}[caption={playbooks/db.yaml}]
+---
+- name: configurar servidor de banco de dados
+  hosts: db01            # onde executar
+  remote_user: vagrant   # usuario do SSH
+  become: yes            # executar com sudo
+  vars_files:
+    - ../vars/main.yml   # variaveis do banco
+  roles:
+    - configuracao-default-so
+    - configuracao-mariadb
+\end{lstlisting}
+
+A role \cmd{configuracao-default-so} prepara o sistema (atualiza pacotes,
+instala Git, Python/PyMySQL, cliente MariaDB e ativa o firewalld) e é
+compartilhada pelos dois servidores. A role \cmd{configuracao-mariadb}
+instala e configura o banco:
+
+\begin{lstlisting}[caption={Trechos de roles/configuracao-mariadb/tasks/main.yml}]
+- name: Instalacao MariaDB server
+  dnf:
+    name: [mariadb, mariadb-server, python3-PyMySQL]
+    state: present
+
+- name: habilitar e iniciar mariadb
+  service:
+    name: mariadb
+    enabled: true
+    state: started
+
+- name: criar banco de dados da aplicacao
+  community.mysql.mysql_db:
+    name: "{{ mysql_db_name }}"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: present
+
+- name: criar usuario da aplicacao
+  community.mysql.mysql_user:
+    name: "{{ mysql_user }}"
+    host: "%"
+    password: "{{ mysql_user_password }}"
+    priv: "{{ mysql_db_name }}.*:ALL"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: present
+
+- name: Liberar porta 3306 no firewall
+  firewalld:
+    port: 3306/tcp
+    permanent: true
+    state: enabled
+    immediate: yes
+\end{lstlisting}
+
+\begin{lstlisting}[caption={vars/main.yml (senhas ocultadas)}]
+---
+mysql_root_password: "********"
+mysql_db_name: "notes"
+mysql_user: "notesapp"
+mysql_user_password: "********"
+\end{lstlisting}
+
+Os valores entre \cmd{\{\{ \}\}} são variáveis Jinja2, substituídas na
+execução. As senhas foram ocultadas neste relatório; em um ambiente real
+elas seriam protegidas com \textit{Ansible Vault}.
+
+As tarefas de banco usam a coleção \cmd{community.mysql}, instalada no
+control-node. O playbook foi validado antes de ser executado:
+
+\begin{lstlisting}[language=bash]
+ansible-galaxy collection install community.mysql ansible.posix
+ansible-playbook playbooks/db.yaml --syntax-check   # valida o YAML
+ansible-playbook playbooks/db.yaml --list-tasks     # lista as tarefas
+ansible-playbook playbooks/db.yaml                  # execucao real
+\end{lstlisting}
+
+\printtela{fig-ansible-db-check.png}{Validação do playbook com \texttt{--syntax-check} e \texttt{--list-tasks}}
+
+\printtela{fig-ansible-db.png}{Execução do playbook do banco e PLAY RECAP}
+
+\subsubsection{Idempotência}
+
+Executando o mesmo playbook uma segunda vez, as tarefas aparecem como
+\cmd{ok} em vez de \cmd{changed}: o Ansible verifica o estado atual e só
+altera o que está diferente do desejado. Essa propriedade, chamada
+\textbf{idempotência}, permite rodar a automação quantas vezes for preciso
+sem efeitos colaterais.
+
+\printtela{fig-ansible-idempotencia.png}{Segunda execução do playbook: nenhuma alteração (idempotência)}
+
+\subsubsection{Playbook da aplicação (app01)}
+
+O \cmd{app.yml} configura o servidor de aplicação passo a passo: cria o
+usuário \cmd{app}, instala Java 21 e Maven, copia o código do Easy Notes,
+gera o \cmd{application.properties} a partir de um template, compila a
+aplicação, cria um serviço do systemd e libera a porta 8080.
+
+\begin{lstlisting}[caption={Trechos de playbooks/app.yml (senha ocultada)}]
+---
+- name: configuracao do servidor de aplicacao
+  hosts: app01
+  remote_user: vagrant
+  become: yes
+  vars:
+    dbhost: "db01"
+    dbname: "notes"
+    dbusername: "notesapp"
+    dbpassword: "********"
+  roles:
+    - configuracao-default-so
+  tasks:
+    - name: criar um usuario da aplicacao
+      user:
+        name: app
+        create_home: yes
+        shell: /bin/bash
+        state: present
+    - name: instalar java 21
+      dnf:
+        name: [java-21-openjdk, java-21-openjdk-devel]
+    - name: instalar maven
+      dnf:
+        name: maven
+        state: present
+    - name: copiar o projeto easy notes para o app01
+      copy:
+        src: ../../Easy-Notes-Java/
+        dest: /opt/notes/
+        owner: app
+        group: app
+    - name: configuracao do application.properties
+      template:
+        src: application.properties
+        dest: /opt/notes/src/main/resources/application.properties
+    - name: gerar pacote da aplicacao
+      command: mvn -f /opt/notes/pom.xml clean package
+      become_user: app
+    - name: localizar arquivo jar da aplicacao
+      shell: ls /opt/notes/target/easy-notes-*.jar | grep -v original | head -n 1
+      register: app_jar             # guarda a saida em uma variavel
+    - name: configuracao do servico systemd
+      template:
+        src: etc/systemd/system/notes.service
+        dest: /etc/systemd/system/notes.service
+      notify:                       # aciona os handlers se mudar
+        - reload daemon
+        - restart notes
+    - name: configuracao de portas do firewalld
+      firewalld:
+        port: 8080/tcp
+        permanent: yes
+        state: enabled
+        immediate: yes
+    - name: iniciar e habilitar servico notes
+      service:
+        name: notes
+        state: started
+        enabled: yes
+  handlers:
+    - name: reload daemon
+      systemd:
+        daemon_reload: yes
+    - name: restart notes
+      systemd:
+        name: notes
+        state: restarted
+\end{lstlisting}
+
+Destaques do playbook:
+\begin{itemize}
+  \item \cmd{register: app\_jar} guarda o caminho do arquivo \cmd{.jar}
+        gerado, que depois é usado no template do serviço.
+  \item \cmd{template} copia um arquivo substituindo as variáveis Jinja2;
+        assim o mesmo template serve para qualquer banco.
+  \item \textbf{Handlers} só executam quando a tarefa que os notificou
+        realmente mudou algo, evitando reinícios desnecessários.
+\end{itemize}
+
+\begin{lstlisting}[caption={Templates: notes.service e application.properties}]
+# templates/etc/systemd/system/notes.service
+[Unit]
+Description=Easy Notes
+After=network.target
+
+[Service]
+User=app
+WorkingDirectory=/opt/notes
+ExecStart=/usr/bin/java -jar {{ app_jar.stdout }}
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+
+# templates/application.properties
+spring.datasource.url=jdbc:mysql://{{ dbhost }}:3306/{{ dbname }}?useSSL=false&serverTimezone=UTC
+spring.datasource.username={{ dbusername }}
+spring.datasource.password={{ dbpassword }}
+spring.jpa.hibernate.ddl-auto=update
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+ansible-playbook playbooks/app.yml
+\end{lstlisting}
+
+\printtela{fig-ansible-app.png}{Execução do playbook da aplicação: caminho do JAR e PLAY RECAP}
+
+\subsubsection{Resultados obtidos}
+
+Ao final, o MariaDB estava ativo no db01 e a aplicação Easy Notes ativa no
+app01 como serviço do systemd. O teste da API, feito a partir do
+control-node, criou uma nota e a listou, comprovando a comunicação entre
+aplicação e banco:
+
+\begin{lstlisting}[language=bash]
+ssh vagrant@db01  "sudo systemctl status mariadb --no-pager"
+ssh vagrant@app01 "sudo systemctl status notes --no-pager"
+curl -X POST http://app01:8080/api/notes \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Primeira nota","content":"Aplicacao configurada com Ansible"}'
+curl http://app01:8080/api/notes
+\end{lstlisting}
+
+\printtela{fig-ansible-servicos.png}{Serviços \texttt{mariadb} (db01) e \texttt{notes} (app01) ativos}
+
+\printtela{fig-ansible-api.png}{Teste da API: criação e listagem de notas}
+
+\subsubsection{Problemas encontrados e soluções}
+% Mateus: mantenha so os problemas que aconteceram com voce.
+\begin{itemize}
+  \item \textbf{\textit{Permission denied (publickey)} no \cmd{ansible all -m ping}:}
+        ainda não havia autenticação por chave. Solução: gerar a chave no
+        control-node, colocar a chave pública no \cmd{provision.sh} do app01 e
+        do db01 e executar \cmd{vagrant reload --provision}. Depois, essa cópia foi automatizada pelos scripts de provisionamento.
+  \item \textbf{Ansible ignorando o \cmd{ansible.cfg}:} a pasta \cmd{/vagrant}
+        é compartilhada e aparece como gravável por todos
+        (\textit{world writable}); por segurança o Ansible ignora o arquivo.
+        Solução: copiar para \cmd{\textasciitilde/.ansible.cfg}.
+  \item \textbf{Indentação do YAML:} tabs ou espaços errados quebram o
+        playbook. Solução: usar 2 espaços por nível e validar com
+        \cmd{--syntax-check}.
+  \item \textbf{Caminho do Java 21:} a tarefa \cmd{alternatives} usa o
+        caminho de uma versão exata do Java; se o pacote for atualizado, o
+        caminho muda e a tarefa falha. Solução: descobrir o caminho com
+        \cmd{readlink -f /usr/lib/jvm/java-21-openjdk}, guardar em uma
+        variável com \cmd{register} e usá-la no \cmd{path} da tarefa.
+\end{itemize}
+
+\subsubsection{Como o Ansible automatiza o trabalho manual}
+
+Sem o Ansible, seria preciso entrar em cada servidor e digitar dezenas de
+comandos: instalar pacotes, criar usuário e banco, editar arquivos de
+configuração, compilar, criar o serviço e abrir o firewall, repetindo tudo a
+cada servidor novo e correndo o risco de esquecer um passo. Com o Ansible,
+esses passos estão escritos uma vez nos playbooks; um comando aplica a
+configuração em uma ou em cem máquinas, sempre do mesmo jeito, e a
+idempotência garante que repetir a execução é seguro.
+
+% ----------------------------------------------------------
+\subsection{Atividade com SonarQube}
+% ----------------------------------------------------------
+
+\subsubsection{Conceitos}
+
+O \textbf{SonarQube} é uma plataforma de \textbf{análise estática de
+código}: ela examina o código-fonte sem executar a aplicação e aponta
+problemas antes que cheguem à produção. Os principais tipos de problema são:
+
+\begin{itemize}
+  \item \textbf{Bug:} erro que pode causar comportamento incorreto.
+  \item \textbf{Vulnerabilidade:} falha que pode ser explorada por um atacante.
+  \item \textbf{Security Hotspot:} trecho sensível que precisa de revisão
+        humana (por exemplo, uma senha no código).
+  \item \textbf{Code Smell:} problema que não quebra a aplicação, mas
+        dificulta a manutenção.
+  \item \textbf{Duplicação} e \textbf{cobertura de testes}.
+\end{itemize}
+
+Dois componentes trabalham juntos: o \textbf{SonarScanner}, programa de
+linha de comando que lê o código e gera o relatório, e o \textbf{servidor
+SonarQube}, que processa esse relatório, guarda os resultados e mostra os
+\textit{dashboards}. O \textbf{Quality Profile} define quais regras são
+usadas; o \textbf{Quality Gate} define se o projeto passou ou não nos
+critérios mínimos de qualidade.
+
+\subsubsection{Objetivo e criação do ambiente}
+
+Instalar o SonarQube Community e o SonarScanner em uma VM e analisar a
+aplicação Node.js \cmd{sonarqube-node-crud} (um CRUD de alunos com Express),
+que contém problemas inseridos de propósito para fins didáticos.
+
+\begin{lstlisting}[language=Ruby,caption={Vagrantfile do SonarQube}]
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/rockylinux-9"
+  config.vm.hostname = "sonarqube"
+  config.vm.network "forwarded_port", guest: 9000, host: 9000, host_ip: "127.0.0.1"
+  # IP .5 para nao conflitar com a VM do Jenkins (.6)
+  config.vm.network "private_network", ip: "192.168.56.5"
+  config.vm.provision "shell", path: "provision.sh"
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "sonarqube"
+    vb.memory = 4096
+    vb.cpus = 2
+  end
+end
+\end{lstlisting}
+
+O \cmd{provision.sh} automatiza toda a instalação. Os pontos principais são:
+
+\begin{itemize}
+  \item instala Java 21, que o SonarQube precisa para rodar;
+  \item cria o usuário de sistema \cmd{sonar}, porque o SonarQube não deve
+        rodar como \cmd{root};
+  \item ajusta parâmetros do kernel exigidos pelo Elasticsearch interno;
+  \item baixa o SonarQube 26.11 para \cmd{/opt/sonarqube} e configura a
+        interface web na porta 9000;
+  \item cria o serviço \cmd{sonar} no systemd e libera a porta no firewall;
+  \item instala o SonarScanner CLI 8.3 e o coloca no \cmd{PATH}.
+\end{itemize}
+
+\begin{lstlisting}[language=bash,caption={Trechos do provision.sh do SonarQube}]
+SONAR_VERSION="26.11.0.134175"
+SCANNER_VERSION="8.3.1.16491"
+
+# Parametros do kernel exigidos pelo Elasticsearch interno
+cat > /etc/sysctl.d/99-sonarqube.conf <<EOF
+vm.max_map_count=524288
+fs.file-max=131072
+EOF
+sysctl --system
+
+# Interface web acessivel pela porta 9000
+cat >> "${SONAR_HOME}/conf/sonar.properties" <<EOF
+sonar.web.host=0.0.0.0
+sonar.web.port=9000
+EOF
+
+# Servico do systemd executado pelo usuario sonar
+systemctl daemon-reload
+systemctl enable sonar
+systemctl start sonar
+firewall-cmd --permanent --add-port=9000/tcp
+firewall-cmd --reload
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+cd sonarqube-lab
+vagrant up --provider=virtualbox
+vagrant ssh
+sudo systemctl status sonar --no-pager
+curl -s http://localhost:9000/api/system/status   # "status":"UP"
+sonar-scanner --version
+\end{lstlisting}
+
+\printtela{fig-sonar-provision.png}{Final do provisionamento: versões instaladas do SonarQube e do SonarScanner}
+
+\printtela{fig-sonar-status.png}{Serviço \texttt{sonar} ativo e API respondendo \texttt{UP}}
+
+\subsubsection{Acesso ao painel e criação do projeto}
+
+O painel foi acessado pelo navegador do Windows em
+\url{http://localhost:9000}, graças ao redirecionamento de porta do Vagrant.
+No primeiro acesso, o usuário padrão \cmd{admin} exige a troca de senha.
+Em seguida foi criado um projeto local com a chave \cmd{lab-crud-alunos} e
+a branch principal \cmd{main}. Na etapa \textit{Analysis method} foi
+escolhida a opção \textit{Locally} e gerado um token de análise, que funciona
+como uma senha do scanner e, por isso, não aparece neste relatório.
+
+\printtela{fig-sonar-home.png}{Tela inicial do SonarQube}
+
+\printtela{fig-sonar-projeto.png}{Projeto \texttt{lab-crud-alunos} criado no SonarQube}
+
+\subsubsection{Execução do sonar-scanner}
+
+O código foi baixado do GitHub dentro da VM, e a configuração da análise já
+estava no arquivo \cmd{sonar-project.properties} do projeto:
+
+\begin{lstlisting}[caption={sonar-project.properties}]
+sonar.projectKey=lab-crud-alunos
+sonar.projectName=Lab CRUD Alunos - Node.js
+sonar.projectVersion=1.0.0
+sonar.sources=src,public
+sonar.tests=test
+sonar.sourceEncoding=UTF-8
+sonar.exclusions=**/node_modules/**,**/data/**
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+sudo dnf install -y git
+git clone https://github.com/mateus-zanatta/DevOps-Final.git
+cd DevOps-Final/app-node-crud
+export SONAR_TOKEN='********'          # token guardado so na sessao
+sonar-scanner -Dsonar.host.url=http://localhost:9000
+unset SONAR_TOKEN
+\end{lstlisting}
+
+O token foi passado por variável de ambiente (\cmd{SONAR\_TOKEN}) e não
+escrito em arquivo versionado. Sem o arquivo de propriedades, o mesmo
+comando seria escrito com todos os parâmetros:
+
+\begin{lstlisting}[language=bash]
+sonar-scanner \
+  -Dsonar.projectKey=lab-crud-alunos \
+  -Dsonar.sources=src,public \
+  -Dsonar.host.url=http://localhost:9000 \
+  -Dsonar.token=TOKEN
+\end{lstlisting}
+
+Nele, \cmd{projectKey} identifica o projeto no servidor, \cmd{sources} indica
+as pastas analisadas, \cmd{host.url} é o endereço do SonarQube e \cmd{token}
+autentica o envio (por isso nunca deve ser versionado).
+
+\printtela{fig-sonar-properties.png}{Clone do repositório e arquivo \texttt{sonar-project.properties}}
+
+\printtela{fig-sonar-scanner.png}{Execução do \texttt{sonar-scanner} finalizada com sucesso}
+
+\subsubsection{Resultados obtidos}
+
+A análise terminou com sucesso e o painel do projeto passou a exibir o
+Quality Gate e as métricas de confiabilidade, segurança, manutenibilidade e
+duplicação (Figura~\ref{fig:fig-sonar-dashboard.png}). As quantidades exatas
+de cada tipo de problema variam conforme a versão do SonarQube e o Quality
+Profile ativo, como o próprio material do laboratório alerta.
+
+O SonarQube identificou os problemas colocados de propósito nos arquivos
+\cmd{src/quality-examples.js} e \cmd{src/exemplos-problemas.js}, que não são
+usados pela aplicação e servem apenas para a análise:
+
+\begin{itemize}
+  \item \textbf{Variável declarada e não utilizada} (\textit{code smell}).
+  \item \textbf{Comparação com \cmd{==}} em vez de \cmd{===}, que faz conversão
+        implícita de tipos e pode gerar resultados inesperados.
+  \item \textbf{Código duplicado}: funções idênticas
+        (\cmd{rotuloCurso}/\cmd{rotuloCursoDuplicado}).
+  \item \textbf{Condicionais muito aninhados}, que aumentam a complexidade.
+  \item \textbf{Senha fixa no código} (\textit{hardcoded}), apontada como
+        ponto de segurança.
+  \item \textbf{Uso de \cmd{eval()}}, que executa texto como código e pode
+        permitir injeção de código.
+\end{itemize}
+
+\begin{lstlisting}[language=Java,caption={Trecho de src/exemplos-problemas.js com problemas intencionais}]
+// Comparacao nao estrita
+if (idade == "18") { ... }
+
+// Credencial fixa no codigo (senha ficticia)
+const senhaAdmin = "...";
+
+// Uso de eval()
+function executarExpressao(expressao) {
+    return eval(expressao);
+}
+\end{lstlisting}
+
+\printtela{fig-sonar-dashboard.png}{Visão geral do projeto: Quality Gate e métricas}
+
+\printtela{fig-sonar-issues.png}{Lista de problemas (Issues) encontrados}
+
+\printtela{fig-sonar-issue-detalhe.png}{Detalhe de um problema, com a linha do código apontada}
+
+\printtela{fig-sonar-hotspots.png}{Security Hotspots: senha fixa e uso de \texttt{eval}}
+
+\subsubsection{Problemas encontrados e soluções}
+% Mateus: mantenha so os problemas que aconteceram com voce.
+\begin{itemize}
+  \item \textbf{Painel demorando para abrir:} logo após o \cmd{vagrant up} a
+        API responde \cmd{STARTING}. Solução: aguardar até \cmd{UP} e, se não
+        subir, consultar \cmd{/opt/sonarqube/logs/sonar.log} e \cmd{es.log}.
+  \item \textbf{Conflito de IP com o Jenkins:} os Vagrantfiles originais
+        do SonarQube e do Jenkins usavam o mesmo IP, 192.168.56.6. Solução:
+        alterar o IP do SonarQube para 192.168.56.5.
+\end{itemize}
+
+\subsubsection{Contribuição para qualidade e segurança}
+
+O SonarQube funciona como um revisor automático que lê todo o código a cada
+análise. Problemas que passariam despercebidos em uma revisão rápida, como
+uma senha esquecida no código ou um \cmd{eval}, aparecem com a linha exata e
+a explicação do risco. Integrado a um pipeline, o Quality Gate pode impedir
+o \textit{deploy} de um código que não atinge o padrão mínimo, levando a
+segurança para o início do processo (\textit{shift left}). Ele não substitui
+testes nem revisão humana, mas reduz bastante o risco de levar problemas
+para a produção.
+
+% ----------------------------------------------------------
+\subsection{Atividade com Jenkins}
+% ----------------------------------------------------------
+
+\subsubsection{Conceitos}
+
+O \textbf{Jenkins} é um servidor de automação \textit{open source}. Ele
+executa \textit{jobs}, que são sequências de passos como baixar o código,
+compilar, testar e publicar. Um \textbf{pipeline} é um job escrito como
+código em um arquivo \cmd{Jenkinsfile}, dividido em etapas (\textit{stages}).
+
+\textbf{CI/CD} é o conjunto de práticas que automatiza o caminho do código
+até a produção:
+\begin{itemize}
+  \item \textbf{Integração Contínua (CI):} a cada mudança enviada ao
+        repositório, o código é compilado e testado automaticamente, e os
+        erros aparecem logo.
+  \item \textbf{Entrega Contínua (\textit{Continuous Delivery}):} além de
+        testado, o código fica sempre pronto para ser publicado; a ida para
+        produção depende de uma aprovação manual.
+  \item \textbf{Deploy Contínuo (\textit{Continuous Deployment}):} todo
+        código aprovado nos testes é publicado automaticamente, sem
+        intervenção humana.
+\end{itemize}
+
+\subsubsection{Objetivo e ambiente}
+
+Instalar o Jenkins em uma VM e criar um pipeline que busca a aplicação
+\cmd{app-node-crud} no GitHub, instala as dependências, executa os testes e
+publica a aplicação em um segundo servidor, o \cmd{app01}, via SSH. O
+ambiente tem duas VMs:
+
+\begin{itemize}
+  \item \cmd{jenkins} (192.168.56.6): Java 21, Jenkins LTS, Git, Node.js 22.
+        Interface web em \url{http://localhost:8080}.
+  \item \cmd{app01} (192.168.56.3): Node.js 22, usuário \cmd{deploy} e o
+        serviço \cmd{nodeapp} na porta 3000 (\url{http://localhost:3000}).
+\end{itemize}
+
+O ponto principal da configuração é a confiança entre as máquinas. O
+\cmd{provision.sh} do Jenkins gera uma chave SSH para o usuário
+\cmd{jenkins} e publica apenas a parte pública na pasta compartilhada
+\cmd{shared}. O \cmd{provision.sh} do app01 autoriza essa chave para o
+usuário \cmd{deploy}, que só tem permissão de \cmd{sudo} para reiniciar o
+serviço da aplicação. Por isso o Jenkins precisa ser criado primeiro.
+
+\begin{lstlisting}[language=bash,caption={Trechos dos provision.sh: chave SSH e permissão de deploy}]
+# --- jenkins/provision.sh: gera a chave do usuario jenkins ---
+runuser -u jenkins -- ssh-keygen -t ed25519 -N "" \
+    -f /var/lib/jenkins/.ssh/id_ed25519 -C "jenkins-lab"
+cp /var/lib/jenkins/.ssh/id_ed25519.pub /lab-shared/jenkins_deploy.pub
+
+# --- app01/provision.sh: autoriza a chave para o usuario deploy ---
+useradd -m -s /bin/bash deploy
+install -m 600 -o deploy -g deploy \
+  /lab-shared/jenkins_deploy.pub /home/deploy/.ssh/authorized_keys
+# deploy so pode reiniciar o servico da aplicacao
+echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nodeapp.service" \
+  > /etc/sudoers.d/deploy-nodeapp
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+cd lab-jenkins\jenkins ; vagrant up --provider=virtualbox
+cd ..\app01 ;            vagrant up --provider=virtualbox
+\end{lstlisting}
+
+\printtela{fig-jenkins-provision.png}{Final do provisionamento da VM do Jenkins}
+
+\printtela{fig-jenkins-app01-provision.png}{Final do provisionamento do app01, com a aplicação respondendo}
+
+Antes de configurar o Jenkins, foi testado se o usuário \cmd{jenkins}
+consegue entrar no app01 sem senha:
+
+\begin{lstlisting}[language=bash]
+sudo -u jenkins ssh -o StrictHostKeyChecking=accept-new deploy@192.168.56.3 hostname
+\end{lstlisting}
+
+\printtela{fig-jenkins-ssh.png}{Acesso SSH do usuário \texttt{jenkins} ao app01}
+
+\subsubsection{Instalação e acesso}
+
+No primeiro acesso a \url{http://localhost:8080}, o Jenkins pede a senha
+inicial, lida dentro da VM com
+\cmd{sudo cat /var/lib/jenkins/secrets/initialAdminPassword} (não exibida
+aqui). Depois foram instalados os \textit{plugins} sugeridos (entre eles
+Git e Pipeline) e criado o usuário administrador.
+
+\printtela{fig-jenkins-unlock.png}{Tela de desbloqueio do Jenkins}
+
+\printtela{fig-jenkins-home.png}{Painel inicial do Jenkins}
+
+\subsubsection{Primeiro job}
+
+O primeiro job, do tipo \textit{Freestyle}, executa comandos de shell
+simples para mostrar onde e como o Jenkins roda os passos:
+
+\begin{lstlisting}[language=bash,caption={Passo \textit{Execute shell} do job 01-primeiro-job}]
+echo "Primeiro job do Jenkins - Fundamentos de DevOps"
+echo "Executado pelo usuario $(whoami) na maquina $(hostname)"
+java -version
+git --version
+node --version
+\end{lstlisting}
+
+\printtela{fig-jenkins-freestyle-config.png}{Configuração do primeiro job}
+
+\printtela{fig-jenkins-freestyle.png}{Saída (Console Output) do primeiro job}
+
+\subsubsection{Pipeline com Jenkinsfile}
+
+O pipeline foi criado como job do tipo \textit{Pipeline}, com a opção
+\textit{Pipeline script from SCM}: o Jenkins busca o \cmd{Jenkinsfile} no
+próprio repositório do GitHub (branch \cmd{*/main}). Assim, o pipeline
+também fica versionado no Git.
+
+\begin{lstlisting}[language=Java,caption={Jenkinsfile do pipeline},label={lst:jenkinsfile}]
+pipeline {
+    agent any
+    environment {
+        APP_DIR     = 'app-node-crud'
+        APP_HOST    = '192.168.56.3'
+        DEPLOY_USER = 'deploy'
+        DEPLOY_PATH = '/opt/nodeapp'
+        SSH_OPTS    = '-o StrictHostKeyChecking=accept-new'
+    }
+    stages {
+        stage('Checkout') {             // baixa o codigo do GitHub
+            steps {
+                checkout scm
+                sh 'git log --oneline -3'
+            }
+        }
+        stage('Build') {                // instala as dependencias
+            steps {
+                dir("${APP_DIR}") {
+                    sh 'node --version && npm --version'
+                    sh 'npm install'
+                }
+            }
+        }
+        stage('Test') {                 // testes automatizados
+            steps {
+                dir("${APP_DIR}") { sh 'npm test' }
+            }
+        }
+        stage('Deploy') {               // copia para o app01 e reinicia
+            steps {
+                dir("${APP_DIR}") {
+                    sh '''
+                        rsync -az --delete --exclude data/ --exclude .scannerwork/ \
+                          -e "ssh ${SSH_OPTS}" \
+                          ./ ${DEPLOY_USER}@${APP_HOST}:${DEPLOY_PATH}/
+                        ssh ${SSH_OPTS} ${DEPLOY_USER}@${APP_HOST} \
+                          "sudo /usr/bin/systemctl restart nodeapp.service"
+                    '''
+                }
+            }
+        }
+        stage('Health check') {         // confere se a aplicacao respondeu
+            steps {
+                sh '''
+                    for tentativa in $(seq 1 10); do
+                        if curl -fsS http://${APP_HOST}:3000/api/health; then
+                            exit 0
+                        fi
+                        sleep 3
+                    done
+                    exit 1
+                '''
+            }
+        }
+    }
+    post {
+        success { echo 'Pipeline concluido: build, testes e deploy OK.' }
+        failure { echo 'Pipeline falhou: veja o log do stage em vermelho.' }
+    }
+}
+\end{lstlisting}
+
+Explicação dos \textit{stages}:
+\begin{itemize}
+  \item \textbf{Checkout:} baixa a versão mais recente do repositório.
+  \item \textbf{Build:} executa \cmd{npm install}, que baixa as dependências
+        do \cmd{package.json} (o Express).
+  \item \textbf{Test:} executa \cmd{npm test} (testes do validador de
+        alunos). Se algum teste falhar, o pipeline para e nada é publicado.
+  \item \textbf{Deploy:} o \cmd{rsync} copia a aplicação pelo SSH para
+        \cmd{/opt/nodeapp} no app01, e o \cmd{ssh} reinicia o serviço.
+  \item \textbf{Health check:} chama a rota \cmd{/api/health} até receber
+        resposta, confirmando que a nova versão está no ar.
+\end{itemize}
+
+Para o serviço do app01, que executa \cmd{node /opt/nodeapp/server.js},
+foi adicionado ao projeto um \cmd{server.js} que apenas carrega
+\cmd{src/server.js}.
+
+\printtela{fig-jenkins-jenkinsfile.png}{Jenkinsfile versionado no GitHub}
+
+\printtela{fig-jenkins-pipeline-config.png}{Configuração do job de pipeline: Git, branch \texttt{main} e Script Path}
+
+\printtela{fig-jenkins-stages.png}{Stages do pipeline executados com sucesso}
+
+\printtela{fig-jenkins-console.png}{Log do build: testes, deploy e verificação de saúde}
+
+\subsubsection{Resultados obtidos}
+
+A aplicação de cadastro de alunos ficou disponível em
+\url{http://localhost:3000}, publicada pelo Jenkins. Em seguida foi feita
+uma alteração no código, enviada com \cmd{git push}; um novo build buscou
+o commit, executou os testes e publicou a nova versão sem nenhum passo
+manual no servidor.
+
+\printtela{fig-jenkins-app.png}{Aplicação publicada pelo pipeline no app01}
+
+\printtela{fig-jenkins-historico.png}{Histórico de builds do pipeline}
+
+\printtela{fig-jenkins-app2.png}{Nova versão publicada após um novo commit}
+
+\subsubsection{Integração com Git, SonarQube e Docker}
+
+\begin{itemize}
+  \item \textbf{Git:} o job lê o \cmd{Jenkinsfile} e o código do GitHub. A
+        opção \textit{Poll SCM} (\cmd{H/2 * * * *}) faz o Jenkins verificar
+        o repositório a cada 2 minutos e iniciar o build quando houver
+        commit novo. Um \textit{webhook} do GitHub não foi usado porque a VM
+        não é acessível pela internet.
+  \item \textbf{SonarQube:} em um ambiente integrado, um stage
+        \cmd{SonarQube} rodaria \cmd{sonar-scanner} entre o \textit{Test} e
+        o \textit{Deploy}, e o Quality Gate decidiria se o deploy continua.
+        No laboratório, a análise foi feita à parte (seção anterior), para
+        não somar os 8 GB de memória das duas VMs.
+  \item \textbf{Docker:} visto em aula como forma de empacotar a aplicação
+        em uma imagem; em um pipeline completo, um stage geraria a imagem
+        Docker depois da aprovação no Quality Gate.
+\end{itemize}
+
+\subsubsection{Problemas encontrados e soluções}
+% Mateus: mantenha so os problemas que aconteceram com voce.
+\begin{itemize}
+  \item \textbf{Branch \cmd{master} x \cmd{main}:} o Jenkins sugere
+        \cmd{*/master} e o checkout falha. Solução: trocar para \cmd{*/main}.
+  \item \textbf{Ordem de criação das VMs:} o app01 falha se a chave do
+        Jenkins ainda não existe em \cmd{shared}. Solução: subir o Jenkins
+        primeiro.
+  \item \textbf{Porta 8080 ocupada:} o laboratório Vagrant também usa a
+        porta 8080 do Windows. Solução: desligar o laboratório anterior e,
+        no app01 do Ansible, redirecionar a aplicação para a porta 8081.
+\end{itemize}
+
+\subsubsection{Como o Jenkins substitui o processo manual}
+
+Sem o Jenkins, cada nova versão exigiria baixar o código, instalar
+dependências, rodar os testes, copiar os arquivos para o servidor e
+reiniciar o serviço, sempre à mão e na ordem certa. É um processo lento, que
+depende de quem faz e onde é fácil pular um passo, como esquecer os testes.
+O pipeline executa sempre a mesma sequência, registra o log de cada
+execução e para automaticamente quando algo falha, garantindo que só código
+testado chegue ao servidor.
+
+% ----------------------------------------------------------
+\subsection{Integração entre as ferramentas}
+% ----------------------------------------------------------
+
+As ferramentas formam uma esteira em que cada uma cobre uma etapa do ciclo
+DevOps:
+
+\begin{center}
+\small
+\textbf{Git/GitHub} (código versionado) $\rightarrow$
+\textbf{Jenkins} (build e testes) $\rightarrow$
+\textbf{SonarQube} (qualidade e segurança) $\rightarrow$
+\textbf{Deploy} no servidor\\[0.4em]
+servidores criados com \textbf{Vagrant} e configurados com \textbf{Ansible}
+\end{center}
+
+O Vagrant cria as máquinas de forma reproduzível; o Ansible configura o que
+roda nelas; o Git guarda tudo isso como código, junto com a aplicação e o
+\cmd{Jenkinsfile}; o SonarQube avalia a qualidade do código; e o Jenkins
+amarra o processo, disparando as etapas a cada mudança. Nenhuma delas
+resolve tudo sozinha: o ganho vem da combinação.
+
+% ==========================================================
+\section{Conclusão e reflexão individual}
+% ==========================================================
+% Mateus: este texto e um ponto de partida. Releia e troque o que nao
+% corresponder a sua experiencia; o professor quer as suas palavras.
+
+\subsection{Conhecimentos adquiridos}
+
+As atividades práticas mostraram o que significa tratar infraestrutura e
+entrega de software como código. Com o Vagrant, aprendi a criar servidores
+por comandos, a partir de um \cmd{Vagrantfile}, e a recriá-los idênticos
+quantas vezes fosse preciso. Com o Git e o GitHub, passei a versionar não só
+código, mas também scripts, playbooks e o próprio pipeline, usando commits,
+branches, \textit{pull requests} e \textit{pull}. Com o Ansible, entendi a
+diferença entre digitar comandos em cada servidor e descrever o estado
+desejado em playbooks e roles idempotentes, e como o control-node gerencia
+outras máquinas por SSH, sem agente. Com o SonarQube, aprendi a medir a
+qualidade do código e a enxergar problemas que não aparecem quando a
+aplicação ``só funciona'', como uma senha fixa no código ou o uso de
+\cmd{eval}. Com o Jenkins, vi um commit percorrer sozinho o caminho até o
+servidor, passando por \textit{build}, testes e \textit{deploy}.
+
+\subsection{Principais dificuldades}
+
+A parte mais difícil foi fazer as máquinas conversarem entre si: entender
+a autenticação por chave SSH entre o control-node e os servidores, os IPs da
+rede privada, as portas redirecionadas para o Windows e os conflitos quando
+dois laboratórios usavam o mesmo IP ou a mesma porta. Também exigiu atenção a
+indentação do YAML, em que um espaço errado quebra o playbook, e a ordem
+correta de criação das VMs no laboratório do Jenkins. Resolver esses
+problemas lendo as mensagens de erro e testando com \cmd{ssh}, \cmd{curl},
+\cmd{systemctl status} e \cmd{journalctl} ensinou mais do que se tudo tivesse
+funcionado de primeira.
+
+\subsection{Como as ferramentas se relacionam}
+
+O Git é o ponto de partida: tudo o que importa (aplicação, \cmd{Vagrantfile},
+playbooks, \cmd{Jenkinsfile}) fica versionado nele. O Vagrant cria as
+máquinas e o Ansible as configura, formando a infraestrutura como código.
+O Jenkins observa o repositório e executa a esteira; o SonarQube entra nessa
+esteira como um portão de qualidade, decidindo se o código pode seguir para
+o \textit{deploy}. DevOps não é nenhuma dessas ferramentas isoladamente, e
+sim a cultura de automatizar, medir e colaborar que elas tornam possível.
+
+\subsection{Importância da automação e do CI/CD}
+
+Um processo descrito em código é executado sempre da mesma forma, pode ser
+revisado e repetido em qualquer ambiente. Isso reduz o trabalho repetitivo
+e, principalmente, os erros humanos, como esquecer um passo de instalação
+ou publicar sem rodar os testes. O CI/CD leva essa ideia ao ciclo completo:
+cada mudança é integrada, testada e analisada automaticamente, quem
+desenvolve recebe retorno em minutos e quem opera recebe versões mais
+confiáveis, com entregas menores e mais frequentes.
+
+\subsection{Aplicação profissional}
+
+Essas práticas são usadas em praticamente qualquer equipe que desenvolve ou
+mantém sistemas, tanto em servidores locais quanto em nuvem. Saber
+provisionar ambientes com código, versionar a infraestrutura, automatizar
+configurações e montar pipelines é útil em funções de infraestrutura,
+DevOps, SRE e desenvolvimento. Em especial, conecta-se ao meu interesse por
+computação em nuvem, que já vinha estudando por conta própria: os mesmos
+conceitos de infraestrutura como código e pipelines aparecem em serviços como
+o Azure DevOps e o GitHub Actions.
+
+\subsection{Resposta à pergunta reflexiva}
+
+\textit{Qual das tecnologias estudadas na disciplina você ainda não
+conhecia ou conhecia pouco? Como a disciplina ajudou você a entender
+melhor o funcionamento do DevOps?}
+
+Antes da disciplina eu já usava um pouco o Git, mas o Ansible, o SonarQube
+e o Jenkins eram novos para mim. A tecnologia que mais me surpreendeu foi o
+Ansible. Eu imaginava a configuração de um servidor como uma lista de
+comandos digitados um a um e aprendi que é possível descrever o estado final
+do servidor em um arquivo YAML e deixar a ferramenta garantir esse estado,
+quantas vezes for preciso, sem quebrar o que já estava certo. Aprendi a
+organizar a automação em inventário, playbooks, roles, variáveis, templates
+e handlers, e a usar o \cmd{--syntax-check} e o \cmd{--check} antes de
+executar de verdade. A maior dificuldade foi a comunicação entre as VMs,
+principalmente a autenticação por chave SSH: enquanto a chave pública do
+control-node não estava nos servidores, o \cmd{ansible all -m ping}
+falhava com \textit{Permission denied}. A prática foi o que fez os conceitos
+fazerem sentido: rodar um playbook duas vezes e ver \cmd{changed=0} mostrou
+o que é idempotência melhor do que qualquer definição, e mudar uma linha do
+código e ver o Jenkins testar e publicar a nova versão sozinho mostrou o que
+é integração contínua. Com isso entendi que as ferramentas se encaixam numa
+mesma esteira, do commit ao servidor, e que o DevOps está justamente nessa
+integração e na colaboração entre quem desenvolve e quem opera. Para a
+minha formação em TI, esse conhecimento é essencial, porque é a base de como
+as empresas entregam e mantêm sistemas hoje.
+
+% ==========================================================
+\section*{Referências}
+\addcontentsline{toc}{section}{Referências}
+% ==========================================================
+
+\begin{itemize}
+  \item MUNIZ, Augusto da Rosa. \textit{Fundamentos de DevOps}: material
+        das aulas 1 a 8 e aula de SonarQube. Pelotas: UNISENAC, 2026.
+  \item HASHICORP. \textit{Vagrant Documentation}. Disponível em:
+        \url{https://developer.hashicorp.com/vagrant/docs}. Acesso em:
+        30 nov. 2026.
+  \item CHACON, Scott; STRAUB, Ben. \textit{Pro Git}. 2. ed. Apress, 2014.
+        Disponível em: \url{https://git-scm.com/book/pt-br/v2}. Acesso em:
+        30 nov. 2026.
+  \item RED HAT. \textit{Ansible Documentation}. Disponível em:
+        \url{https://docs.ansible.com}. Acesso em: 30 nov. 2026.
+  \item SONARSOURCE. \textit{SonarQube Server Documentation}. Disponível em:
+        \url{https://docs.sonarsource.com/sonarqube-server}. Acesso em:
+        30 nov. 2026.
+  \item JENKINS PROJECT. \textit{Jenkins User Documentation: Pipeline}.
+        Disponível em: \url{https://www.jenkins.io/doc/book/pipeline/}.
+        Acesso em: 30 nov. 2026.
+  \item KIM, Gene; HUMBLE, Jez; DEBOIS, Patrick; WILLIS, John.
+        \textit{The DevOps Handbook}. IT Revolution Press, 2016.
+\end{itemize}
+
+\end{document}
