@@ -1,0 +1,7 @@
+---
+# Variaveis globais do projeto (usadas pelo playbook db.yaml)
+# ATENCAO: senha de LABORATORIO. Em producao, proteger com ansible-vault.
+mysql_root_password: "queridoprofessor"
+mysql_db_name: "notes"
+mysql_user: "notesapp"
+mysql_user_password: "queridoprofessor"

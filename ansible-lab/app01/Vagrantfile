@@ -1,0 +1,16 @@
+# LABORATORIO ANSIBLE - app01 (managed host)
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/rockylinux-9"
+  config.vm.hostname = "app01"
+  # Aplicacao Easy Notes (porta 8080 da VM) em localhost:8081 no Windows
+  config.vm.network "forwarded_port", guest: 8080, host: 8081, host_ip: "127.0.0.1"
+  config.vm.network "private_network", ip: "192.168.56.3"
+  # Recebe a chave publica gerada pelo control-node
+  config.vm.synced_folder "../shared", "/lab-shared"
+  config.vm.provision "shell", path: "provision.sh"
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "ansible-app01"
+    vb.memory = 1536
+    vb.cpus = 2
+  end
+end

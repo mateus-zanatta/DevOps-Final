@@ -1,0 +1,6 @@
+target/
+.vagrant/
+.idea/
+*.log
+.env
+ansible/secrets.yml
