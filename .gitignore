@@ -1,0 +1,11 @@
+# Pastas internas do Vagrant (estado das VMs e chaves privadas)
+.vagrant/
+# Chaves geradas durante o provisionamento
+shared/*.pub
+# Dependencias e arquivos gerados
+node_modules/
+target/
+.scannerwork/
+data/
+*.log
+.env

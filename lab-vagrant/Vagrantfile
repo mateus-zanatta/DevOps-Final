@@ -1,0 +1,19 @@
+# LABORATORIO 1 - VAGRANT + APACHE
+Vagrant.configure("2") do |config|
+  # Imagem base (box): Rocky Linux 9
+  config.vm.box = "bento/rockylinux-9"
+  # Nome da maquina dentro do Linux
+  config.vm.hostname = "web01"
+  # Porta 80 da VM aparece como 8080 no Windows
+  config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
+  # A pasta do Vagrantfile aparece como /vagrant dentro da VM
+  config.vm.synced_folder ".", "/vagrant"
+  # Script que roda na criacao da VM
+  config.vm.provision "shell", path: "provision.sh"
+  # Provider VirtualBox: nome, memoria e CPUs da VM
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "web01"
+    vb.memory = 1024
+    vb.cpus = 2
+  end
+end
