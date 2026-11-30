@@ -28,7 +28,7 @@ echo "======================================="
 
 echo "[1] Atualizando Rocky Linux..."
 
-dnf update -y --exclude='kernel*'   # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
+dnf update -y --nobest --exclude='kernel*' --exclude='kmod-kvdo'   # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
 
 # ------------------------------------------------------
 # 2. INSTALAR DEPENDENCIAS

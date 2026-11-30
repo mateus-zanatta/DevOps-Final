@@ -42,7 +42,7 @@ echo "=========================================="
 echo "[1] Atualizando pacotes do Rocky Linux 9..."
 
 # Atualiza os pacotes instalados.
-dnf update -y --exclude='kernel*'   # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
+dnf update -y --nobest --exclude='kernel*' --exclude='kmod-kvdo'   # sem kernel novo: os Guest Additions do VirtualBox continuam funcionando (pastas compartilhadas)
 
 
 # ----------------------------------------------------------
